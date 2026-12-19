@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" role="img" aria-label="Teal kurta">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c8a83"/><stop offset="1" stop-color="#15534f"/></linearGradient>
+  </defs>
+  <path d="M145 60 L210 94 L275 60 L348 114 L313 178 L290 160 L300 454 L120 454 L130 160 L107 178 L72 114 Z" fill="url(#t)"/>
+  <path d="M145 60 Q210 126 275 60" fill="none" stroke="#e9f4ef" stroke-width="8" stroke-opacity=".85"/>
+  <path d="M210 94 L210 454" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+  <path d="M148 210 Q210 236 272 210" fill="none" stroke="#d8efe7" stroke-opacity=".55" stroke-width="4"/>
+  <path d="M132 168 L120 454 M288 168 L300 454" stroke="#d8efe7" stroke-opacity=".35" stroke-width="3" fill="none"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" role="img" aria-label="Ivory anarkali dress">
+  <defs>
+    <linearGradient id="i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#dfcfb7"/></linearGradient>
+    <linearGradient id="trim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8b66b"/><stop offset="1" stop-color="#a8843d"/></linearGradient>
+  </defs>
+  <path d="M150 58 L210 90 L270 58 L324 110 L296 166 L280 152 L330 452 Q210 486 90 452 L140 152 L124 166 L96 110 Z" fill="url(#i)"/>
+  <path d="M150 58 Q210 120 270 58" fill="none" stroke="url(#trim)" stroke-width="8"/>
+  <path d="M140 152 Q210 188 280 152" fill="none" stroke="url(#trim)" stroke-width="4" opacity=".75"/>
+  <path d="M126 420 Q210 458 294 420" fill="none" stroke="url(#trim)" stroke-width="5"/>
+  <path d="M176 180 L160 440 M244 180 L260 440" stroke="#c9ad7e" stroke-opacity=".35" stroke-width="3" fill="none"/>
+  <circle cx="210" cy="180" r="6" fill="url(#trim)"/>
+</svg>
