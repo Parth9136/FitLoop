@@ -87,6 +87,16 @@ Open `http://localhost:5173`.
 
 > On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
 
+### One-command demo on Windows
+
+From the repo root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-demo.ps1
+```
+
+It opens one window per service plus the frontend. No Docker or Kafka is needed — the default mock try-on provider and H2 databases work out of the box. The login form is pre-filled with the seeded demo user `parth@example.com / password123`.
+
 ---
 
 ## Try-on provider
