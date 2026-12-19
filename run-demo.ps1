@@ -14,6 +14,9 @@ $services = @(
 foreach ($service in $services) {
   $path = Join-Path $root $service
   Start-Process powershell -ArgumentList @(
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
     '-NoExit',
     '-Command',
     "cd '$path'; .\mvnw.cmd spring-boot:run"
@@ -23,6 +26,9 @@ foreach ($service in $services) {
 
 $frontend = Join-Path $root 'frontend'
 Start-Process powershell -ArgumentList @(
+  '-NoProfile',
+  '-ExecutionPolicy',
+  'Bypass',
   '-NoExit',
   '-Command',
   "cd '$frontend'; npm install; npm run dev"
