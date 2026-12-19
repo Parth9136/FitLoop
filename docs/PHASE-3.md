@@ -11,6 +11,7 @@
 - Catalogue stock decrement with a pessimistic lock and insufficient-stock rejection.
 - Order snapshots: product name, image, size, colour, price and `tryOnSessionId`.
 - Order status lifecycle: `CREATED → PAID → PACKED → SHIPPED → DELIVERED → COMPLETED`.
+- Internal endpoints for delivered-unit statistics and returned-quantity updates.
 
 ### `returnguard add : phase 3`
 
@@ -22,6 +23,15 @@
 - Idempotent mock refunds and full audit trail.
 - Return events written to a Kafka outbox in the same transaction as the return state change.
 
-## Pending in this phase
+### `frontend returns add : phase 3`
 
-- Frontend cart, checkout, order history and return request screens.
+- Cart drawer with catalogue prices and idempotent checkout.
+- Order history with a demo flow to advance orders to delivered.
+- Return request modal that captures reason and occasion scene.
+- ReturnGuard decision view: risk score, reason codes, policy version and status.
+- Exchange acceptance, warehouse pass/fail inspection and refund actions.
+- End-to-end story in the UI: try on → add size to bag → buy → return fairly.
+
+## Next
+
+Phase 4 analytics is intentionally pending. Do not start Prometheus/Grafana dashboards until explicitly asked.

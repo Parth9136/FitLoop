@@ -10,7 +10,7 @@ const SCENES = [
   { id: 'casual', label: 'Casual' }
 ];
 
-export default function ProductModal({ product, avatar, photo, onAvatarReady, onTryOnComplete, onClose }) {
+export default function ProductModal({ product, avatar, photo, onAvatarReady, onTryOnComplete, onAddToCart, onClose }) {
   const [variant, setVariant] = useState(product.variants[0]);
   const [size, setSize] = useState(product.variants[0]?.size || 'M');
   const [scene, setScene] = useState('festival');
@@ -120,7 +120,17 @@ export default function ProductModal({ product, avatar, photo, onAvatarReady, on
 
             {error && <div className="error-banner">{error}</div>}
 
-            {job && <PreviewCard photo={photo} job={job} product={product} />}
+            {job && (
+              <>
+                <PreviewCard photo={photo} job={job} product={product} />
+                <button
+                  className="btn primary full large cart-add"
+                  onClick={() => onAddToCart({ variant, job })}
+                >
+                  Add size {job.size} to bag · ₹{variant?.price?.toFixed(0)}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

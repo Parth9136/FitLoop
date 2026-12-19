@@ -1,33 +1,58 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AuthPanel from './components/AuthPanel.jsx';
 import Header from './components/Header.jsx';
 import ProductCard from './components/ProductCard.jsx';
 import ProductModal from './components/ProductModal.jsx';
 import AvatarStudio from './components/AvatarStudio.jsx';
-import { clearAuth, clearAvatar, get, readAuth, readAvatar, saveAvatar } from './api.js';
+import CartDrawer from './components/CartDrawer.jsx';
+import OrdersPanel from './components/OrdersPanel.jsx';
+import ReturnModal from './components/ReturnModal.jsx';
+import { clearAuth, clearAvatar, del, get, post, readAuth, readAvatar, saveAvatar } from './api.js';
 
 export default function App() {
   const [auth, setAuth] = useState(readAuth());
   const [avatarState, setAvatarState] = useState(readAvatar());
   const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState({ items: [], total: 0 });
+  const [orders, setOrders] = useState([]);
+  const [returns, setReturns] = useState([]);
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState(null);
   const [lastJob, setLastJob] = useState(null);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  const [returnOrder, setReturnOrder] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const loadCommerce = useCallback(async () => {
+    const [cartData, orderData, returnData] = await Promise.all([
+      get('/api/cart'),
+      get('/api/orders'),
+      get('/api/returns/mine')
+    ]);
+    setCart(cartData);
+    setOrders(orderData);
+    setReturns(returnData);
+  }, []);
 
   useEffect(() => {
     if (!auth) return;
     setLoading(true);
-    get('/api/products')
-      .then(setProducts)
+    Promise.all([get('/api/products'), loadCommerce()])
+      .then(([productData]) => {
+        setProducts(productData);
+        setError('');
+      })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
-  }, [auth]);
+  }, [auth, loadCommerce]);
 
   const categories = useMemo(() => ['All', ...new Set(products.map(p => p.category))], [products]);
   const visible = category === 'All' ? products : products.filter(p => p.category === category);
+  const cartCount = (cart?.items || []).reduce((sum, item) => sum + item.quantity, 0);
 
   function logout() {
     clearAuth();
@@ -35,6 +60,9 @@ export default function App() {
     setAuth(null);
     setAvatarState(null);
     setSelected(null);
+    setCart({ items: [], total: 0 });
+    setOrders([]);
+    setReturns([]);
   }
 
   function handleAvatarReady(next) {
@@ -55,13 +83,55 @@ export default function App() {
     setStudioOpen(false);
   }
 
+  async function runAction(id, action) {
+    setBusyId(id);
+    setError('');
+    try {
+      await action();
+      await loadCommerce();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function addToCart({ variant, job }) {
+    return runAction(`cart-${variant.id}`, async () => {
+      await post('/api/cart/items', { variantId: variant.id, quantity: 1 });
+      setSelected(null);
+      setCartOpen(true);
+    });
+  }
+
+  function checkout() {
+    const idempotencyKey = globalThis.crypto?.randomUUID?.()
+      || `fl-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return runAction('checkout', async () => {
+      await post('/api/orders/checkout', {
+        idempotencyKey,
+        tryOnSessionId: lastJob?.id ?? null,
+        recommendedSize: lastJob?.recommendation ?? null
+      });
+      setCartOpen(false);
+      setOrdersOpen(true);
+    });
+  }
+
   if (!auth) {
     return <AuthPanel onSuccess={setAuth} />;
   }
 
   return (
     <div className="app-shell">
-      <Header auth={auth} avatarReady={Boolean(avatarState)} onLogout={logout} />
+      <Header
+        auth={auth}
+        avatarReady={Boolean(avatarState)}
+        cartCount={cartCount}
+        onOrders={() => setOrdersOpen(true)}
+        onCart={() => setCartOpen(true)}
+        onLogout={logout}
+      />
 
       <main>
         <section className="hero">
@@ -70,11 +140,11 @@ export default function App() {
             <h1>Stop ordering<br /><em>five sizes</em> to keep one.</h1>
             <p>
               Preview festive kurtas and dresses on your own photo before checkout. Choose the size
-              and occasion that actually feels like you.
+              and occasion that actually feels like you — and if it still does not work, return fairly.
             </p>
             <div className="hero-actions">
               <a className="btn primary" href="#collection">Explore the collection</a>
-              <a className="btn ghost" href="#studio">Set up my avatar</a>
+              <button className="btn ghost" onClick={() => setOrdersOpen(true)}>Track orders &amp; returns</button>
             </div>
           </div>
           <div className="hero-art">
@@ -139,7 +209,7 @@ export default function App() {
       </main>
 
       <footer>
-        <span>FitLoop · Phase 1</span>
+        <span>FitLoop · Phases 1–3</span>
         <span>Phase 4 analytics intentionally pending</span>
       </footer>
 
@@ -152,6 +222,48 @@ export default function App() {
         />
       )}
 
+      {cartOpen && (
+        <CartDrawer
+          cart={cart}
+          busy={busyId === 'checkout'}
+          onClose={() => setCartOpen(false)}
+          onRemove={id => runAction(`remove-${id}`, () => del(`/api/cart/items/${id}`))}
+          onCheckout={checkout}
+        />
+      )}
+
+      {ordersOpen && (
+        <OrdersPanel
+          orders={orders}
+          returns={returns}
+          busyId={busyId}
+          onClose={() => setOrdersOpen(false)}
+          onAdvance={(id, status) => runAction(`order-${id}`, () => post(`/api/orders/${id}/status`, { status }))}
+          onReturn={setReturnOrder}
+          onExchange={id => runAction(`return-${id}`, () => post(`/api/returns/${id}/exchange`, {}))}
+          onInspect={(id, pass) => runAction(`return-${id}`, () => post(`/api/returns/${id}/inspect`, {
+            tagsStatus: pass ? 'TAGS_ATTACHED' : 'TAGS_REMOVED',
+            condition: pass ? 'NEW' : 'WORN',
+            skuMatch: true,
+            evidenceUrls: [pass ? 'warehouse/front.jpg' : 'warehouse/worn.jpg']
+          }))}
+          onRefund={id => runAction(`refund-${id}`, () => post(`/api/returns/${id}/refund`, {}))}
+        />
+      )}
+
+      {returnOrder && (
+        <ReturnModal
+          order={returnOrder}
+          busy={busyId === 'return-create'}
+          onClose={() => setReturnOrder(null)}
+          onSubmit={payload => runAction('return-create', async () => {
+            await post('/api/returns', payload);
+            setReturnOrder(null);
+            setOrdersOpen(true);
+          })}
+        />
+      )}
+
       {selected && (
         <ProductModal
           product={selected}
@@ -159,6 +271,7 @@ export default function App() {
           photo={avatarState?.photo}
           onAvatarReady={handleAvatarReady}
           onTryOnComplete={setLastJob}
+          onAddToCart={addToCart}
           onClose={() => setSelected(null)}
         />
       )}
