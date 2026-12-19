@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fitloop-postgres
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-fitloop}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fitloop}
+      POSTGRES_DB: ${DB_NAME:-fitloop}
+    ports:
+      - "5434:5432"
+    volumes:
+      - fitloop-postgres:/var/lib/postgresql/data
+    networks:
+      - fitloop
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: fitloop-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@fitloop.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+    ports:
+      - "5051:80"
+    depends_on:
+      - postgres
+    networks:
+      - fitloop
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: fitloop-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - fitloop-redis:/data
+    command: redis-server --appendonly yes
+    networks:
+      - fitloop
+    restart: unless-stopped
+
+networks:
+  fitloop:
+    driver: bridge
+
+volumes:
+  fitloop-postgres:
+  fitloop-redis:
