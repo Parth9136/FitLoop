@@ -20,6 +20,7 @@ public final class CatalogueDtos {
 
     public record VariantResponse(
             Long id,
+            Long productId,
             String size,
             String colour,
             String colourHex,
@@ -27,6 +28,9 @@ public final class CatalogueDtos {
             Integer stockQuantity,
             SizeChartResponse sizeChart
     ) {
+    }
+
+    public record StockDecrementRequest(int quantity) {
     }
 
     public record ProductResponse(

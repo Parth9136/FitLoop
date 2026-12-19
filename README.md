@@ -71,9 +71,12 @@ cd avatar-service && ./mvnw spring-boot:run
 cd tryon-service && ./mvnw spring-boot:run
 
 # Terminal 6
-cd api-gateway && ./mvnw spring-boot:run
+cd order-service && ./mvnw spring-boot:run
 
 # Terminal 7
+cd api-gateway && ./mvnw spring-boot:run
+
+# Terminal 8
 cd frontend && npm install && npm run dev
 ```
 
