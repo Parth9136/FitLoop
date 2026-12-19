@@ -14,6 +14,16 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: fitloop-tryon-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 server:
   port: 8086
@@ -26,8 +36,15 @@ management:
 
 fitloop:
   tryon:
-    processor: mock
+    processor: ${TRYON_PROCESSOR:mock}
   worker:
     base-url: ${WORKER_BASE_URL:http://localhost:8090}
   avatar:
     base-url: ${AVATAR_SERVICE_URL:http://localhost:8085}
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    tryon-requested-topic: ${KAFKA_TRYON_REQUESTED_TOPIC:tryon.requested}
+    tryon-ready-topic: ${KAFKA_TRYON_READY_TOPIC:tryon.ready}
+    outbox-poll-ms: ${KAFKA_OUTBOX_POLL_MS:2000}
+    batch-size: 50
+    send-timeout-seconds: 5

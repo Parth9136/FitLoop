@@ -52,6 +52,9 @@ The platform gives every customer a personal try-on preview using their own phot
 cp .env.example .env
 docker compose up -d postgres redis
 
+# Optional: start Kafka and set KAFKA_ENABLED=true in .env
+docker compose up -d kafka
+
 # Terminal 1
 cd python-worker && python -m venv .venv && .venv/Scripts/activate && pip install -r requirements.txt && uvicorn main:app --port 8090
 
