@@ -184,6 +184,7 @@ public class OrderService {
                 item.getSize(),
                 item.getColour(),
                 item.getColourHex(),
+                item.getFitTendency(),
                 item.getUnitPrice(),
                 item.getQuantity(),
                 item.getReturnedQuantity(),

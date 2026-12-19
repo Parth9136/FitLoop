@@ -74,9 +74,12 @@ cd tryon-service && ./mvnw spring-boot:run
 cd order-service && ./mvnw spring-boot:run
 
 # Terminal 7
-cd api-gateway && ./mvnw spring-boot:run
+cd return-service && ./mvnw spring-boot:run
 
 # Terminal 8
+cd api-gateway && ./mvnw spring-boot:run
+
+# Terminal 9
 cd frontend && npm install && npm run dev
 ```
 

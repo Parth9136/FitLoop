@@ -47,6 +47,7 @@ public final class OrderDtos {
             String size,
             String colour,
             String colourHex,
+            String fitTendency,
             BigDecimal unitPrice,
             int quantity,
             int returnedQuantity,

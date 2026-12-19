@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: return-service
+  datasource:
+    url: jdbc:h2:mem:returndb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: 8087
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+fitloop:
+  order:
+    base-url: ${ORDER_SERVICE_URL:http://localhost:8083}
+  tryon:
+    base-url: ${TRYON_SERVICE_URL:http://localhost:8086}
+  return:
+    policy-version: ${RETURN_POLICY_VERSION:v3}
+    demo-allow-ops-actions: ${RETURN_DEMO_ALLOW_OPS:true}
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    return-events-topic: ${KAFKA_RETURN_EVENTS_TOPIC:return.events}
+    refund-events-topic: ${KAFKA_REFUND_EVENTS_TOPIC:refund.events}
+    outbox-poll-ms: ${KAFKA_OUTBOX_POLL_MS:2000}
+    batch-size: 50
+    send-timeout-seconds: 5
