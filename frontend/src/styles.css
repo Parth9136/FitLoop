@@ -359,6 +359,60 @@ img { max-width: 100%; }
 .consent-list label { display: flex; flex-direction: row; align-items: center; gap: 9px; font-size: 12px; color: #57494f; }
 .fine-print { display: block; margin-top: 10px; font-size: 10px; color: var(--muted); line-height: 1.5; }
 
+/* Guided camera capture */
+.capture-mode-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.capture-mode-row h4 { font-size: 20px; }
+.capture-tabs.compact { display: flex; gap: 6px; padding: 3px; background: #f1e6df; border-radius: 999px; }
+.capture-tabs.compact button {
+  border: 0; background: transparent; border-radius: 999px; padding: 7px 12px;
+  font-size: 11px; font-weight: 800; cursor: pointer; color: var(--muted);
+}
+.capture-tabs.compact button.active { background: #fff; color: var(--maroon); box-shadow: 0 3px 10px rgba(75,35,50,.1); }
+
+.guided-capture { margin-top: 14px; }
+.guided-capture > .capture-tabs { display: flex; gap: 7px; margin-bottom: 10px; }
+.guided-capture > .capture-tabs button {
+  flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px;
+  padding: 9px; font-size: 11px; font-weight: 800; cursor: pointer; color: var(--muted);
+}
+.guided-capture > .capture-tabs button.active { background: var(--maroon); color: #fff; border-color: var(--maroon); }
+.guided-capture > .capture-tabs .tick { margin-left: 5px; color: #9ff0b7; }
+.guided-capture > .capture-tabs button.active .tick { color: #d9ffe5; }
+
+.camera-shell {
+  position: relative; height: 220px; border-radius: 14px; overflow: hidden;
+  background: #241c21; display: grid; place-items: center;
+}
+.camera-shell video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; }
+.camera-shell video.live { opacity: 1; }
+.pose-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.pose-overlay svg { height: 94%; opacity: .86; }
+.pose-frame { fill: rgba(255,255,255,.03); stroke: rgba(255,255,255,.65); stroke-width: 2; stroke-dasharray: 7 7; }
+.pose-line { stroke: #f3d79a; stroke-width: 4; stroke-linecap: round; }
+.pose-joint { fill: #fff; stroke: var(--maroon); stroke-width: 3; }
+.pose-label {
+  position: absolute; top: 10px; left: 12px; padding: 5px 9px;
+  background: rgba(20,12,16,.65); color: #fff; border-radius: 999px;
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+}
+.camera-status { position: absolute; color: #fff; font-size: 12px; }
+.capture-hint { margin: 10px 2px; font-size: 11px; color: #57494f; line-height: 1.5; }
+
+.quality-panel { padding: 11px 13px; border-radius: 12px; background: #fff; border: 1px solid var(--line); margin-bottom: 12px; }
+.quality-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+.quality-head strong { color: #a1283f; }
+.quality-head strong.ok { color: #b87919; }
+.quality-head strong.good { color: #2f7a4f; }
+.quality-bar { height: 5px; border-radius: 999px; background: #f0e6df; margin: 8px 0; overflow: hidden; }
+.quality-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c8a45c, #6d1f36); transition: width .3s ease; }
+.quality-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 10px; color: var(--muted); }
+.quality-meta small { flex-basis: 100%; }
+
+.captured-strip { display: flex; gap: 8px; margin-top: 12px; }
+.captured-thumb { flex: 1; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+.captured-thumb img { width: 100%; height: 58px; object-fit: cover; display: block; }
+.captured-thumb span { display: block; padding: 5px; font-size: 9px; text-align: center; color: var(--muted); font-weight: 700; }
+
 /* Preview */
 .preview-card {
   margin-top: 26px; padding: 18px; border-radius: 18px;

@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { post, postMultipart } from '../api.js';
 import { compressImage } from '../image.js';
+import GuidedCapture from './GuidedCapture.jsx';
 
 export default function AvatarUpload({ onReady }) {
+  const [mode, setMode] = useState('upload');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [captured, setCaptured] = useState({});
   const [consent, setConsent] = useState({ storageConsent: true, tryOnConsent: true, sharingConsent: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -16,9 +19,19 @@ export default function AvatarUpload({ onReady }) {
       const compressed = await compressImage(chosen);
       setFile(compressed.file);
       setPreview(compressed.dataUrl);
+      setError('');
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  function handleCapture(shot) {
+    setCaptured(current => ({ ...current, [shot.view]: shot }));
+    if (shot.view === 'FRONT') {
+      setPreview(shot.dataUrl);
+      setFile(shot.file);
+    }
+    setError('');
   }
 
   async function upload() {
@@ -29,8 +42,13 @@ export default function AvatarUpload({ onReady }) {
       const savedConsent = await post('/api/avatars/consents', consent);
       const form = new FormData();
       form.append('consentId', savedConsent.id);
-      form.append('front', file);
-      const avatar = await postMultipart('/api/avatars', form, { 'X-Pose-Quality': '88' });
+      form.append('front', captured.FRONT?.file || file);
+
+      if (captured.SIDE) form.append('side', captured.SIDE.file);
+      if (captured.BACK) form.append('back', captured.BACK.file);
+
+      const poseQuality = captured.FRONT?.qualityScore || 88;
+      const avatar = await postMultipart('/api/avatars', form, { 'X-Pose-Quality': String(poseQuality) });
       onReady({ avatar, dataUrl: preview });
     } catch (err) {
       setError(err.message);
@@ -39,15 +57,43 @@ export default function AvatarUpload({ onReady }) {
     }
   }
 
+  const hasFront = Boolean(captured.FRONT?.file || file);
+  const capturedCount = Object.keys(captured).length;
+
   return (
     <div className="avatar-upload">
-      <h4>Create your try-on avatar</h4>
-      <p className="muted">One full-body front photo is enough for Phase 1.</p>
+      <div className="capture-mode-row">
+        <h4>Create your try-on avatar</h4>
+        <div className="capture-tabs compact">
+          <button type="button" className={mode === 'upload' ? 'active' : ''} onClick={() => setMode('upload')}>Upload</button>
+          <button type="button" className={mode === 'camera' ? 'active' : ''} onClick={() => setMode('camera')}>Guided camera</button>
+        </div>
+      </div>
+      <p className="muted">
+        {mode === 'upload'
+          ? 'One full-body front photo is enough. We compress it in your browser before upload.'
+          : 'Follow the pose guide and capture stills. Front is required; side and back improve fit confidence.'}
+      </p>
 
-      <label className="photo-drop">
-        {preview ? <img src={preview} alt="Your preview" /> : <span>Choose a full-body photo</span>}
-        <input type="file" accept="image/*" onChange={pick} />
-      </label>
+      {mode === 'upload' ? (
+        <label className="photo-drop">
+          {preview ? <img src={preview} alt="Your preview" /> : <span>Choose a full-body photo</span>}
+          <input type="file" accept="image/*" onChange={pick} />
+        </label>
+      ) : (
+        <GuidedCapture onCapture={handleCapture} captured={captured} />
+      )}
+
+      {mode === 'camera' && capturedCount > 0 && (
+        <div className="captured-strip">
+          {['FRONT', 'SIDE', 'BACK'].filter(v => captured[v]).map(view => (
+            <div key={view} className="captured-thumb">
+              <img src={captured[view].dataUrl} alt={`${view} capture`} />
+              <span>{view} · {captured[view].qualityScore}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="consent-list">
         <label><input type="checkbox" checked={consent.storageConsent} onChange={e => setConsent(c => ({ ...c, storageConsent: e.target.checked }))} /> Store my photo securely</label>
@@ -56,10 +102,14 @@ export default function AvatarUpload({ onReady }) {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
-      <button className="btn primary full" disabled={!file || busy || !consent.storageConsent || !consent.tryOnConsent} onClick={upload}>
+      <button
+        className="btn primary full"
+        disabled={!hasFront || busy || !consent.storageConsent || !consent.tryOnConsent}
+        onClick={upload}
+      >
         {busy ? 'Uploading…' : 'Save avatar & continue'}
       </button>
-      <small className="fine-print">Photos are compressed in your browser and stored locally for this demo. No continuous video is recorded.</small>
+      <small className="fine-print">No continuous recording. You can delete your avatar and previews from My Studio.</small>
     </div>
   );
 }
