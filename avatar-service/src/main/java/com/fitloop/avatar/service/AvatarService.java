@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,8 +32,24 @@ public class AvatarService {
         consent.setTryOnConsent(request.tryOnConsent());
         consent.setSharingConsent(request.sharingConsent());
         Consent saved = consentRepository.save(consent);
-        return new ConsentResponse(saved.getId(), saved.isStorageConsent(),
-                saved.isTryOnConsent(), saved.isSharingConsent(), saved.getCreatedAt());
+        return map(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ConsentResponse> listConsents(Long userId) {
+        return consentRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(this::map)
+                .toList();
+    }
+
+    @Transactional
+    public ConsentResponse revokeConsent(Long userId, Long consentId) {
+        Consent consent = consentRepository
+                .findByIdAndUserIdAndRevokedAtIsNull(consentId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("Active consent not found"));
+        consent.setRevokedAt(LocalDateTime.now());
+        return map(consentRepository.save(consent));
     }
 
     @Transactional
@@ -145,6 +162,17 @@ public class AvatarService {
         photo.setPoseQualityScore(score);
         photo.setObjectKey(storage.save(avatar.getUserId(), avatar.getId(), view.name(), file));
         avatar.getPhotos().add(photo);
+    }
+
+    private ConsentResponse map(Consent consent) {
+        return new ConsentResponse(
+                consent.getId(),
+                consent.isStorageConsent(),
+                consent.isTryOnConsent(),
+                consent.isSharingConsent(),
+                consent.getCreatedAt(),
+                consent.getRevokedAt()
+        );
     }
 
     private AvatarResponse map(Avatar avatar) {

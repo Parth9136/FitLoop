@@ -413,6 +413,27 @@ img { max-width: 100%; }
 .captured-thumb img { width: 100%; height: 58px; object-fit: cover; display: block; }
 .captured-thumb span { display: block; padding: 5px; font-size: 9px; text-align: center; color: var(--muted); font-weight: 700; }
 
+/* Avatar studio */
+.studio-modal { width: min(820px, 96vw); padding: 34px; max-height: 88vh; }
+.studio-modal-head h2 { font-size: 30px; }
+.studio-modal-head p { font-size: 13px; }
+.studio-section { margin-top: 28px; }
+.studio-section h3 { font-size: 19px; margin-bottom: 12px; }
+.version-grid, .consent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.version-card, .consent-card {
+  padding: 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+}
+.version-card.active { border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(109,31,54,.07); }
+.version-top { display: flex; justify-content: space-between; align-items: center; }
+.version-top strong, .consent-card strong { font-family: 'Playfair Display', serif; font-size: 17px; }
+.active-chip { padding: 4px 9px; border-radius: 999px; background: #e6f3ea; color: #2f7a4f; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.version-card p, .consent-card p { margin: 9px 0 5px; font-size: 11px; color: var(--muted); }
+.version-card small, .consent-card small { display: block; font-size: 10px; color: #a29499; margin-bottom: 12px; }
+.version-actions { display: flex; gap: 7px; }
+.btn.danger { color: #a1283f; }
+.consent-card span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.consent-card.revoked { opacity: .62; }
+
 /* Preview */
 .preview-card {
   margin-top: 26px; padding: 18px; border-radius: 18px;

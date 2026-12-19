@@ -12,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/avatars")
 @RequiredArgsConstructor
@@ -39,10 +41,44 @@ public class AvatarController {
         return avatarService.createAvatar(userId, consentId, front, side, back, poseQuality);
     }
 
+    @GetMapping("/consents")
+    public List<ConsentResponse> consents(
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId) {
+        return avatarService.listConsents(userId);
+    }
+
+    @PostMapping("/consents/{consentId}/revoke")
+    public ConsentResponse revokeConsent(
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId,
+            @PathVariable Long consentId) {
+        return avatarService.revokeConsent(userId, consentId);
+    }
+
     @GetMapping("/active")
     public AvatarResponse active(
             @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId) {
         return avatarService.getActive(userId);
+    }
+
+    @GetMapping("/versions")
+    public List<AvatarResponse> versions(
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId) {
+        return avatarService.listVersions(userId);
+    }
+
+    @PostMapping("/{avatarId}/activate")
+    public AvatarResponse activate(
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId,
+            @PathVariable Long avatarId) {
+        return avatarService.activate(userId, avatarId);
+    }
+
+    @DeleteMapping("/{avatarId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId,
+            @PathVariable Long avatarId) {
+        avatarService.deleteAvatar(userId, avatarId);
     }
 
     @GetMapping("/{avatarId}/photos/{view}")

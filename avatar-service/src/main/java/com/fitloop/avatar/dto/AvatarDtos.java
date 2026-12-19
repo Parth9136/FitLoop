@@ -22,7 +22,8 @@ public final class AvatarDtos {
             boolean storageConsent,
             boolean tryOnConsent,
             boolean sharingConsent,
-            LocalDateTime createdAt
+            LocalDateTime createdAt,
+            LocalDateTime revokedAt
     ) {
     }
 

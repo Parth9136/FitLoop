@@ -3,6 +3,7 @@ import AuthPanel from './components/AuthPanel.jsx';
 import Header from './components/Header.jsx';
 import ProductCard from './components/ProductCard.jsx';
 import ProductModal from './components/ProductModal.jsx';
+import AvatarStudio from './components/AvatarStudio.jsx';
 import { clearAuth, clearAvatar, get, readAuth, readAvatar, saveAvatar } from './api.js';
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState(null);
   const [lastJob, setLastJob] = useState(null);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,6 +41,18 @@ export default function App() {
     const state = { avatar: next.avatar, photo: next.dataUrl };
     saveAvatar(state);
     setAvatarState(state);
+  }
+
+  function handleAvatarChange(nextAvatar) {
+    const state = { ...avatarState, avatar: nextAvatar };
+    saveAvatar(state);
+    setAvatarState(state);
+  }
+
+  function handleAvatarDeleted() {
+    clearAvatar();
+    setAvatarState(null);
+    setStudioOpen(false);
   }
 
   if (!auth) {
@@ -94,6 +108,9 @@ export default function App() {
               <strong>{avatarState ? 'Try-on enabled' : 'Try-on not enabled'}</strong>
               <small>{lastJob ? `Last preview: ${lastJob.size} · ${Math.round(lastJob.confidence * 100)}% confidence` : 'No preview generated yet'}</small>
             </div>
+            {avatarState && (
+              <button className="btn outline small" onClick={() => setStudioOpen(true)}>Manage studio</button>
+            )}
           </div>
         </section>
 
@@ -125,6 +142,15 @@ export default function App() {
         <span>FitLoop · Phase 1</span>
         <span>Phase 4 analytics intentionally pending</span>
       </footer>
+
+      {studioOpen && avatarState && (
+        <AvatarStudio
+          avatar={avatarState.avatar}
+          onClose={() => setStudioOpen(false)}
+          onAvatarChange={handleAvatarChange}
+          onAvatarDeleted={handleAvatarDeleted}
+        />
+      )}
 
       {selected && (
         <ProductModal
