@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: http://localhost:8084
+              predicates:
+                - Path=/api/auth/**
+            - id: catalogue-service
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/products/**
+            - id: avatar-service
+              uri: http://localhost:8085
+              predicates:
+                - Path=/api/avatars/**
+            - id: tryon-service
+              uri: http://localhost:8086
+              predicates:
+                - Path=/api/tryon/**
+            - id: order-service
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/orders/**
+            - id: cart-service
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/cart/**
+            - id: return-service
+              uri: http://localhost:8087
+              predicates:
+                - Path=/api/returns/**
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+fitloop:
+  jwt:
+    secret: ${JWT_SECRET:fitloop-local-development-secret-change-me}
+  gateway:
+    dev-mode: ${GATEWAY_DEV_MODE:true}
