@@ -1,40 +1,42 @@
 spring:
   application:
     name: api-gateway
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   cloud:
     gateway:
       routes:
         - id: auth-service
-          uri: http://localhost:8084
+          uri: ${AUTH_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/api/auth/**
         - id: catalogue-service
-          uri: http://localhost:8081
+          uri: ${CATALOGUE_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/products/**
         - id: avatar-service
-          uri: http://localhost:8085
+          uri: ${AVATAR_SERVICE_URL:http://localhost:8085}
           predicates:
             - Path=/api/avatars/**
         - id: tryon-service
-          uri: http://localhost:8086
+          uri: ${TRYON_SERVICE_URL:http://localhost:8086}
           predicates:
             - Path=/api/tryon/**
         - id: order-service
-          uri: http://localhost:8083
+          uri: ${ORDER_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=/api/orders/**
         - id: cart-service
-          uri: http://localhost:8083
+          uri: ${ORDER_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=/api/cart/**
         - id: return-service
-          uri: http://localhost:8087
+          uri: ${RETURN_SERVICE_URL:http://localhost:8087}
           predicates:
             - Path=/api/returns/**
 
 server:
-  port: 8080
+  port: ${GATEWAY_PORT:8080}
 
 management:
   endpoints:
@@ -44,6 +46,6 @@ management:
 
 fitloop:
   jwt:
-    secret: ${JWT_SECRET:fitloop-local-development-secret-change-me}
+    secret: ${JWT_SECRET:fitloop-local-development-secret-change-me-32chars}
   gateway:
     dev-mode: ${GATEWAY_DEV_MODE:true}

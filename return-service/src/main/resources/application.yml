@@ -1,11 +1,13 @@
 spring:
   application:
     name: return-service
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
-    url: jdbc:h2:mem:returndb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${RETURN_DB:fitloop_return}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:fitloop}
+    password: ${DB_PASSWORD:fitloop}
   jpa:
     hibernate:
       ddl-auto: update
@@ -17,7 +19,7 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
-  port: 8087
+  port: ${RETURN_PORT:8087}
 
 management:
   endpoints:

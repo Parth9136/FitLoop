@@ -7,9 +7,15 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-fitloop}
       POSTGRES_DB: ${DB_NAME:-fitloop}
     ports:
-      - "5434:5432"
+      - "${DB_PORT:-5434}:5432"
     volumes:
       - fitloop-postgres:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-fitloop} -d ${DB_NAME:-fitloop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - fitloop
     restart: unless-stopped
@@ -32,10 +38,15 @@ services:
     image: redis:7-alpine
     container_name: fitloop-redis
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - fitloop-redis:/data
     command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - fitloop
     restart: unless-stopped

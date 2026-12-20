@@ -1,18 +1,20 @@
 spring:
   application:
     name: catalogue-service
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
-    url: jdbc:h2:mem:cataloguedb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${CATALOGUE_DB:fitloop_catalogue}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:fitloop}
+    password: ${DB_PASSWORD:fitloop}
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
 
 server:
-  port: 8081
+  port: ${CATALOGUE_PORT:8081}
 
 management:
   endpoints:

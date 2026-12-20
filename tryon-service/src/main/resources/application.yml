@@ -1,11 +1,13 @@
 spring:
   application:
     name: tryon-service
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
-    url: jdbc:h2:mem:tryondb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${TRYON_DB:fitloop_tryon}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:fitloop}
+    password: ${DB_PASSWORD:fitloop}
   jpa:
     hibernate:
       ddl-auto: update
@@ -26,7 +28,7 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 server:
-  port: 8086
+  port: ${TRYON_PORT:8086}
 
 management:
   endpoints:
@@ -37,10 +39,14 @@ management:
 fitloop:
   tryon:
     processor: ${TRYON_PROCESSOR:mock}
+    provider: ${TRYON_PROVIDER:mock}
   worker:
     base-url: ${WORKER_BASE_URL:http://localhost:8090}
   avatar:
     base-url: ${AVATAR_SERVICE_URL:http://localhost:8085}
+  fal:
+    key: ${FAL_KEY:}
+    model: ${FAL_MODEL:fal-ai/idm-vton}
   kafka:
     enabled: ${KAFKA_ENABLED:false}
     tryon-requested-topic: ${KAFKA_TRYON_REQUESTED_TOPIC:tryon.requested}

@@ -34,7 +34,7 @@ public class CatalogueController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponse> get(@PathVariable Long id) {
-        return productRepository.findById(id)
+        return productRepository.findDetailById(id)
                 .filter(Product::getActive)
                 .map(p -> ResponseEntity.ok(map(p)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
