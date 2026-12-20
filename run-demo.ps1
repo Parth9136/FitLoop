@@ -24,18 +24,24 @@ function Wait-Port([int]$Port, [string]$Name) {
   return $false
 }
 
+New-Item -ItemType Directory -Force -Path (Join-Path $root 'logs') | Out-Null
+
+# Stop running Java services first so Maven can replace jar files on Windows.
+Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+
 if (-not $SkipBuild) {
   $services = 'auth-service','catalogue-service','avatar-service','tryon-service','order-service','return-service','api-gateway'
   foreach ($s in $services) {
     Write-Host "Building $s ..."
     Push-Location (Join-Path $root $s)
     .\mvnw.cmd -q -DskipTests package
+    if ($LASTEXITCODE -ne 0) {
+      Pop-Location
+      throw "Build failed for $s"
+    }
     Pop-Location
   }
 }
-
-New-Item -ItemType Directory -Force -Path (Join-Path $root 'logs') | Out-Null
-Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
 
 $apps = @(
   @{ Name='auth-service';      Jar='auth-service\target\auth-service-0.0.1-SNAPSHOT.jar'; Port=8084 },
