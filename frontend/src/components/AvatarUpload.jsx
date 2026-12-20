@@ -26,12 +26,25 @@ export default function AvatarUpload({ onReady }) {
   }
 
   function handleCapture(shot) {
-    setCaptured(current => ({ ...current, [shot.view]: shot }));
-    if (shot.view === 'FRONT') {
-      setPreview(shot.dataUrl);
-      setFile(shot.file);
-    }
+    setCaptured(current => {
+      const next = { ...current, [shot.view]: shot };
+      if (next.FRONT) { setPreview(next.FRONT.dataUrl); setFile(next.FRONT.file); }
+      return next;
+    });
     setError('');
+  }
+
+  function handleRemove(view) {
+    setCaptured(current => {
+      const next = { ...current };
+      delete next[view];
+      if (view === 'FRONT') {
+        const f = next.FRONT || null;
+        setPreview(f?.dataUrl || null);
+        setFile(f?.file || null);
+      }
+      return next;
+    });
   }
 
   async function upload() {
@@ -43,10 +56,11 @@ export default function AvatarUpload({ onReady }) {
       const form = new FormData();
       form.append('consentId', savedConsent.id);
       form.append('front', captured.FRONT?.file || file);
-
       if (captured.SIDE) form.append('side', captured.SIDE.file);
       if (captured.BACK) form.append('back', captured.BACK.file);
-
+      const h = localStorage.getItem('fitloop.heightCm');
+      if (h) form.append('heightCm', h);
+      form.append('fitPreference', localStorage.getItem('fitloop.fitPreference') || 'REGULAR');
       const poseQuality = captured.FRONT?.qualityScore || 88;
       const avatar = await postMultipart('/api/avatars', form, { 'X-Pose-Quality': String(poseQuality) });
       onReady({ avatar, dataUrl: preview });
@@ -72,7 +86,7 @@ export default function AvatarUpload({ onReady }) {
       <p className="muted">
         {mode === 'upload'
           ? 'One full-body front photo is enough. We compress it in your browser before upload.'
-          : 'Follow the pose guide and capture stills. Front is required; side and back improve fit confidence.'}
+          : 'Align with the pose guide. Hold steady for a 5-second countdown and the photo will be captured automatically (with a click sound). You can retake any shot.'}
       </p>
 
       {mode === 'upload' ? (
@@ -81,7 +95,7 @@ export default function AvatarUpload({ onReady }) {
           <input type="file" accept="image/*" onChange={pick} />
         </label>
       ) : (
-        <GuidedCapture onCapture={handleCapture} captured={captured} />
+        <GuidedCapture onCapture={handleCapture} onRemove={handleRemove} captured={captured} />
       )}
 
       {mode === 'camera' && capturedCount > 0 && (
@@ -89,7 +103,8 @@ export default function AvatarUpload({ onReady }) {
           {['FRONT', 'SIDE', 'BACK'].filter(v => captured[v]).map(view => (
             <div key={view} className="captured-thumb">
               <img src={captured[view].dataUrl} alt={`${view} capture`} />
-              <span>{view} · {captured[view].qualityScore}</span>
+              <span>{view} - {captured[view].qualityScore}</span>
+              <button type="button" className="thumb-remove" onClick={() => handleRemove(view)}>Retake</button>
             </div>
           ))}
         </div>
@@ -107,7 +122,7 @@ export default function AvatarUpload({ onReady }) {
         disabled={!hasFront || busy || !consent.storageConsent || !consent.tryOnConsent}
         onClick={upload}
       >
-        {busy ? 'Uploading…' : 'Save avatar & continue'}
+        {busy ? 'Uploading...' : 'Save avatar & continue'}
       </button>
       <small className="fine-print">No continuous recording. You can delete your avatar and previews from My Studio.</small>
     </div>

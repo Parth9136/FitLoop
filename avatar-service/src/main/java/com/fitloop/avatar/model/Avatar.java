@@ -29,6 +29,11 @@ public class Avatar {
 
     private Long consentId;
 
+    // User body profile for fit/coverage estimation
+    private Integer heightCm;
+    private Integer weightKg;
+    private String fitPreference; // SLIM, REGULAR, LOOSE
+
     @OneToMany(mappedBy = "avatar", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AvatarPhoto> photos = new ArrayList<>();
 

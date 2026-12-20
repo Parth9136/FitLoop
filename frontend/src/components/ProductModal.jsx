@@ -1,25 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { get, post } from '../api.js';
 import AvatarUpload from './AvatarUpload.jsx';
 import PreviewCard from './PreviewCard.jsx';
 
-const SCENES = [
-  { id: 'festival', label: 'Festival' },
-  { id: 'wedding', label: 'Wedding' },
-  { id: 'office', label: 'Office' },
-  { id: 'casual', label: 'Casual' }
-];
-
 export default function ProductModal({ product, avatar, photo, onAvatarReady, onTryOnComplete, onAddToCart, onClose }) {
-  const [variant, setVariant] = useState(product.variants[0]);
-  const [size, setSize] = useState(product.variants[0]?.size || 'M');
-  const [scene, setScene] = useState('festival');
+  const [variant, setVariant] = useState(product.variants?.[0]);
+  const [size, setSize] = useState(product.variants?.[0]?.size || 'M');
   const [recommendation, setRecommendation] = useState(null);
   const [job, setJob] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [heightCm, setHeightCm] = useState(() => {
+    const saved = localStorage.getItem('fitloop.heightCm');
+    return saved ? Number(saved) : (avatar?.heightCm || 170);
+  });
 
   const fitTendency = variant?.sizeChart?.fitTendency || 'TRUE_TO_SIZE';
+
+  useEffect(() => { if (heightCm) localStorage.setItem('fitloop.heightCm', String(heightCm)); }, [heightCm]);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,38 +27,38 @@ export default function ProductModal({ product, avatar, photo, onAvatarReady, on
     return () => { cancelled = true; };
   }, [size, fitTendency]);
 
-  const sizeButtons = useMemo(() => {
-    const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-    return product.variants.map(v => v.size).sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  }, [product]);
+  function pickSize(nextSize) {
+    setSize(nextSize);
+    const next = (product.variants || []).find(v => v.size === nextSize);
+    if (next) setVariant(next);
+  }
 
-  async function tryOn() {
-    if (!avatar) return;
+  async function generate() {
+    const avatarId = avatar?.id || avatar?.avatarId;
+    if (!avatarId) {
+      setError('Please save your avatar photo first (click "Save avatar & continue"), then generate the preview.');
+      return;
+    }
+    if (!variant) { setError('Please select a size.'); return; }
     setBusy(true);
     setError('');
-    setJob(null);
     try {
-      const created = await post('/api/tryon/jobs', {
-        avatarId: avatar.id,
+      const result = await post('/api/tryon/jobs', {
+        avatarId,
         productVariantId: variant.id,
         size,
-        sceneId: scene,
+        sceneId: 'studio',
         colourHex: variant.colourHex,
-        fitTendency
+        fitTendency,
+        garmentImageUrl: product.imageUrl,
+        productCategory: product.category,
+        productName: product.name,
+        userHeightCm: heightCm ? Number(heightCm) : null
       });
-
-      let current = created;
-      for (let attempt = 0; attempt < 40 && current.status !== 'READY' && current.status !== 'FAILED'; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 400));
-        current = await get(`/api/tryon/jobs/${created.id}`);
-      }
-      if (current.status !== 'READY') {
-        throw new Error(current.errorMessage || 'Preview generation did not finish');
-      }
-      setJob(current);
-      onTryOnComplete(current);
+      setJob(result);
+      onTryOnComplete?.(result);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Try-on failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -69,68 +67,99 @@ export default function ProductModal({ product, avatar, photo, onAvatarReady, on
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
+        <div className="modal-head">
+          <div>
+            <p className="eyebrow">Virtual try-on</p>
+            <h2>{product.name}</h2>
+          </div>
+          <button className="btn ghost" onClick={onClose}>Close</button>
+        </div>
 
         <div className="modal-grid">
-          <div className="modal-garment">
-            <img src={product.imageUrl} alt={product.name} />
-            <div className="fit-note">
-              <span className="eyebrow">FIT NOTE</span>
-              <strong>{fitTendency.replaceAll('_', ' ')}</strong>
-              <p>{variant?.sizeChart?.note}</p>
-            </div>
-          </div>
-
-          <div className="modal-detail">
-            <span className="eyebrow">{product.category}</span>
-            <h2>{product.name}</h2>
+          <div>
+            <img
+              className="modal-product"
+              src={product.imageUrl}
+              alt={product.name}
+              onError={(e) => { e.currentTarget.src = '/garments/maroon-kurta.svg'; }}
+            />
             <p className="muted">{product.description}</p>
-            <div className="price-line">₹{variant?.price?.toFixed(0)} <small>incl. taxes</small></div>
 
-            <div className="option-block">
+            <div className="control">
+              <label>Your height (cm) - used for fit/coverage estimate</label>
+              <input
+                type="number"
+                min="120"
+                max="220"
+                value={heightCm}
+                onChange={e => setHeightCm(e.target.value ? Number(e.target.value) : '')}
+                placeholder="e.g. 170"
+                style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: 10 }}
+              />
+            </div>
+
+            <div className="control">
               <label>Size</label>
               <div className="size-row">
-                {sizeButtons.map(s => (
-                  <button key={s} className={`size-btn ${s === size ? 'active' : ''}`} onClick={() => setSize(s)}>{s}</button>
-                ))}
-              </div>
-              {recommendation && recommendation.recommendedSize !== size && (
-                <div className="recommend-hint">
-                  We suggest <b>{recommendation.recommendedSize}</b> · {Math.round(recommendation.confidence * 100)}% confidence
-                </div>
-              )}
-            </div>
-
-            <div className="option-block">
-              <label>Occasion</label>
-              <div className="scene-row">
-                {SCENES.map(s => (
-                  <button key={s.id} className={`scene-btn ${scene === s.id ? 'active' : ''}`} onClick={() => setScene(s.id)}>{s.label}</button>
+                {(product.variants || []).map(v => (
+                  <button
+                    key={v.id}
+                    className={v.size === size ? 'size-pill active' : 'size-pill'}
+                    onClick={() => pickSize(v.size)}
+                  >
+                    {v.size}
+                  </button>
                 ))}
               </div>
             </div>
 
-            {!avatar ? (
-              <AvatarUpload onReady={onAvatarReady} />
-            ) : (
-              <button className="btn primary full large" disabled={busy} onClick={tryOn}>
-                {busy ? 'Generating your preview…' : `Try ${size} on my photo`}
-              </button>
+            {recommendation && (
+              <div className="recommendation">
+                <strong>Pre-check (before AI): {recommendation.recommendedSize}</strong>
+                <span>Size confidence {Math.round((recommendation.confidence || 0) * 100)}%</span>
+                <ul>{(recommendation.reasons || []).map((r, i) => <li key={i}>{r}</li>)}</ul>
+              </div>
             )}
 
-            {error && <div className="error-banner">{error}</div>}
+            <button className="btn primary full" disabled={busy} onClick={generate}>
+              {busy ? 'Generating preview...' : 'Generate try-on preview'}
+            </button>
 
+            <button
+              className="btn outline full"
+              style={{ marginTop: 10 }}
+              disabled={!variant}
+              onClick={() => onAddToCart?.({ ...variant, productName: product.name, imageUrl: product.imageUrl })}
+            >
+              Add selected size to cart
+            </button>
+
+            {error && <div className="error-banner" style={{ marginTop: 12 }}>{error}</div>}
             {job && (
-              <>
-                <PreviewCard photo={photo} job={job} product={product} />
-                <button
-                  className="btn primary full large cart-add"
-                  onClick={() => onAddToCart({ variant, job })}
-                >
-                  Add size {job.size} to bag · ₹{variant?.price?.toFixed(0)}
-                </button>
-              </>
+              <p className="fine-print" style={{ marginTop: 10 }}>
+                Result shown below. If the AI provider cannot generate a true garment try-on for this input, FitLoop
+                shows a safe fallback instead of a fake overlay.
+              </p>
             )}
+          </div>
+
+          <div>
+            <AvatarUpload key={(avatar?.id || avatar?.avatarId) || 'no-avatar'} onReady={onAvatarReady} />
+            {avatar && (
+              <p className="fine-print" style={{ marginTop: 8 }}>
+                Saved photo in use (avatar #{avatar?.id || avatar?.avatarId}). You will not need to recapture unless you
+                replace it.
+              </p>
+            )}
+            <PreviewCard
+              job={job}
+              photo={photo}
+              colourHex={variant?.colourHex}
+              product={product}
+              selectedSize={size}
+              heightCm={heightCm}
+              recommendation={recommendation}
+            />
           </div>
         </div>
       </div>

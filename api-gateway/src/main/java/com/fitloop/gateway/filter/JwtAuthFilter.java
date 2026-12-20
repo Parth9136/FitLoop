@@ -26,7 +26,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
-        if (path.startsWith("/api/auth") || path.startsWith("/actuator")) {
+        if (path.startsWith("/api/auth") || path.startsWith("/actuator") || path.startsWith("/api/tryon/previews")) {
             return chain.filter(exchange);
         }
 

@@ -9,6 +9,8 @@ import com.fitloop.tryon.model.TryOnJob;
 import com.fitloop.tryon.repository.OutboxEventRepository;
 import com.fitloop.tryon.repository.TryOnJobRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -25,10 +27,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TryOnService {
 
+    private static final Logger log = LoggerFactory.getLogger(TryOnService.class);
+
     private final TryOnJobRepository repository;
     private final OutboxEventRepository outboxRepository;
     private final SizeConfidenceService sizeConfidence;
     private final TryOnProcessor processor;
+    private final MockTryOnProcessor mockProcessor;
     private final CacheManager cacheManager;
     private final ObjectMapper objectMapper;
 
@@ -37,6 +42,8 @@ public class TryOnService {
 
     @Transactional
     public JobResponse createJob(Long userId, CreateJobRequest request) {
+        if (request.avatarId() == null) throw new IllegalArgumentException("Avatar is required. Please save your photo first.");
+        if (request.productVariantId() == null) throw new IllegalArgumentException("Product variant is required.");
         SizeRecommendation recommendation = sizeConfidence.recommend(request.size(), request.fitTendency());
 
         TryOnJob job = new TryOnJob();
@@ -44,9 +51,13 @@ public class TryOnService {
         job.setAvatarId(request.avatarId());
         job.setProductVariantId(request.productVariantId());
         job.setSize(request.size());
-        job.setSceneId(request.sceneId());
+        job.setSceneId(request.sceneId() == null || request.sceneId().isBlank() ? "studio" : request.sceneId());
         job.setColourHex(request.colourHex());
         job.setFitTendency(request.fitTendency());
+        job.setGarmentImageUrl(request.garmentImageUrl());
+        job.setProductCategory(request.productCategory());
+        job.setProductName(request.productName());
+        job.setUserHeightCm(request.userHeightCm());
         job.setRecommendation(recommendation.recommendedSize());
         job.setConfidence(recommendation.confidence());
         job.setReasonsCsv(String.join("|", recommendation.reasons()));
@@ -55,18 +66,30 @@ public class TryOnService {
         saveOutboxEvent(saved);
 
         String cacheKey = cacheKey(request);
-        Cache.ValueWrapper cached = cacheManager.getCache("tryon-previews").get(cacheKey);
-        WorkerRenderResponse rendered = cached != null
-                ? (WorkerRenderResponse) cached.get()
-                : processor.process(saved);
-
-        if (cached == null) {
-            cacheManager.getCache("tryon-previews").put(cacheKey, rendered);
+        Cache cache = cacheManager.getCache("tryon-previews");
+        Cache.ValueWrapper cached = cache != null ? cache.get(cacheKey) : null;
+        WorkerRenderResponse rendered;
+        String providerError = null;
+        if (cached != null && cached.get() instanceof WorkerRenderResponse cachedResponse) {
+            rendered = cachedResponse;
+        } else {
+            try {
+                rendered = processor.process(saved);
+            } catch (Exception ex) {
+                providerError = ex.getMessage();
+                log.warn("Primary try-on processor failed for job {}. Falling back to mock preview. Cause: {}", saved.getId(), ex.toString());
+                rendered = mockProcessor.process(saved);
+            }
+            if (cache != null) {
+                cache.put(cacheKey, rendered);
+            }
         }
 
         saved.setPreviewUrl(rendered.previewUrl());
+        // Use the same size-chart confidence for the pre-check and the result so the number does not jump.
         saved.setConfidence(recommendation.confidence());
         saved.setStatus(JobStatus.READY);
+        saved.setErrorMessage(providerError == null ? null : ("AI provider unavailable: " + providerError));
         return map(repository.save(saved));
     }
 
@@ -126,7 +149,7 @@ public class TryOnService {
 
     private String cacheKey(CreateJobRequest request) {
         return request.avatarId() + ":" + request.productVariantId() + ":" +
-                request.size() + ":" + request.sceneId() + ":" + request.colourHex();
+                request.size() + ":" + (request.sceneId() == null ? "studio" : request.sceneId()) + ":" + request.colourHex();
     }
 
     private JobResponse map(TryOnJob job) {

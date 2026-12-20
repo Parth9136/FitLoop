@@ -16,7 +16,11 @@ public final class TryOnDtos {
             String size,
             String sceneId,
             String colourHex,
-            String fitTendency
+            String fitTendency,
+            String garmentImageUrl,
+            String productCategory,
+            String productName,
+            Integer userHeightCm
     ) {
     }
 

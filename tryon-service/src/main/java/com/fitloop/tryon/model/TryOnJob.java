@@ -35,6 +35,11 @@ public class TryOnJob {
 
     private String fitTendency;
 
+    private String garmentImageUrl;
+    private String productCategory;
+    private String productName;
+    private Integer userHeightCm;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private JobStatus status = JobStatus.PENDING;

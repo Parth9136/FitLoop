@@ -36,9 +36,12 @@ public class AvatarController {
             @RequestParam Long consentId,
             @RequestParam("front") MultipartFile front,
             @RequestHeader(value = "X-Pose-Quality", defaultValue = "80") Integer poseQuality,
+            @RequestParam(value = "heightCm", required = false) Integer heightCm,
+            @RequestParam(value = "weightKg", required = false) Integer weightKg,
+            @RequestParam(value = "fitPreference", required = false) String fitPreference,
             @RequestPart(value = "side", required = false) MultipartFile side,
             @RequestPart(value = "back", required = false) MultipartFile back) {
-        return avatarService.createAvatar(userId, consentId, front, side, back, poseQuality);
+        return avatarService.createAvatar(userId, consentId, front, side, back, poseQuality, heightCm, weightKg, fitPreference);
     }
 
     @GetMapping("/consents")

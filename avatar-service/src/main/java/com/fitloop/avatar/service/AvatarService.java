@@ -57,7 +57,10 @@ public class AvatarService {
                                        MultipartFile front,
                                        MultipartFile side,
                                        MultipartFile back,
-                                       Integer poseQualityScore) {
+                                       Integer poseQualityScore,
+                                       Integer heightCm,
+                                       Integer weightKg,
+                                       String fitPreference) {
         Consent consent = consentRepository
                 .findByIdAndUserIdAndRevokedAtIsNull(consentId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Active consent not found"));
@@ -87,6 +90,9 @@ public class AvatarService {
         avatar.setActive(true);
         avatar.setDeleted(false);
         avatar.setConsentId(consent.getId());
+        avatar.setHeightCm(heightCm);
+        avatar.setWeightKg(weightKg);
+        avatar.setFitPreference((fitPreference == null || fitPreference.isBlank()) ? "REGULAR" : fitPreference.trim().toUpperCase());
         Avatar saved = avatarRepository.save(avatar);
 
         addPhoto(saved, ViewType.FRONT, front, poseQualityScore);
@@ -186,6 +192,7 @@ public class AvatarService {
             ));
         }
         return new AvatarResponse(avatar.getId(), avatar.getUserId(), avatar.getVersion(),
-                avatar.isActive(), avatar.getConsentId(), photos, avatar.getCreatedAt());
+                avatar.isActive(), avatar.getConsentId(), avatar.getHeightCm(), avatar.getWeightKg(), avatar.getFitPreference(),
+                photos, avatar.getCreatedAt());
     }
 }

@@ -3,8 +3,11 @@ package com.fitloop.tryon.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fitloop.tryon.dto.TryOnDtos.WorkerRenderResponse;
 import com.fitloop.tryon.model.TryOnJob;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -14,9 +17,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Component
+@Primary
 @ConditionalOnProperty(name = "fitloop.tryon.processor", havingValue = "fal")
 public class FalTryOnProcessor implements TryOnProcessor {
 
+    private static final Logger log = LoggerFactory.getLogger(FalTryOnProcessor.class);
     private final RestClient falClient;
     private final RestClient avatarClient;
     private final String model;
@@ -24,7 +29,7 @@ public class FalTryOnProcessor implements TryOnProcessor {
 
     public FalTryOnProcessor(
             @Value("${fitloop.fal.key:}") String key,
-            @Value("${fitloop.fal.model:fal-ai/idm-vton}") String model,
+            @Value("${fitloop.fal.model:fal-ai/fashn/tryon/v1.5}") String model,
             @Value("${fitloop.avatar.base-url:http://localhost:8085}") String avatarBaseUrl) {
         this.key = key;
         this.model = model;
@@ -47,15 +52,20 @@ public class FalTryOnProcessor implements TryOnProcessor {
             throw new IllegalStateException("Could not load avatar photo for try-on");
         }
 
-        // The catalogue currently stores colour/size metadata (no garment image URL). We send the avatar image
-        // as the human image and use a clear garment description. This keeps the provider integration real and
-        // swappable when garment image URLs are added to the catalogue.
         String humanDataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(avatarBytes);
+        String garmentUrl = job.getGarmentImageUrl();
+        if (garmentUrl == null || garmentUrl.isBlank()) {
+            throw new IllegalStateException("Garment image URL missing for try-on job");
+        }
         Map<String, Object> input = new HashMap<>();
+        // Common VTON model fields (provider/model-specific; kept flexible)
+        input.put("model_image", humanDataUri);
+        input.put("garment_image", garmentUrl);
         input.put("human_image_url", humanDataUri);
-        input.put("garment_image_url", humanDataUri);
-        input.put("description", "A " + safe(job.getColourHex()) + " garment, size " + safe(job.getSize()) + ", scene " + safe(job.getSceneId()));
-        input.put("cloth_type", "upper_body");
+        input.put("garment_image_url", garmentUrl);
+        input.put("category", mapCategory(job.getProductCategory()));
+        input.put("cloth_type", mapCategory(job.getProductCategory()));
+        input.put("description", "A " + safe(job.getColourHex()) + " " + safe(job.getProductName()) + ", size " + safe(job.getSize()));
 
         JsonNode submitted = falClient.post()
                 .uri("/" + model)
@@ -74,7 +84,7 @@ public class FalTryOnProcessor implements TryOnProcessor {
             }
         }
         if (imageUrl == null || imageUrl.isBlank()) {
-            throw new IllegalStateException("Fal try-on did not return an image URL. Check model/input.");
+            throw new IllegalStateException("Fal try-on did not return an image URL. model=" + model);
         }
         return new WorkerRenderResponse(imageUrl, 0.86);
     }
@@ -86,7 +96,10 @@ public class FalTryOnProcessor implements TryOnProcessor {
             String state = text(s, "status");
             if ("COMPLETED".equalsIgnoreCase(state)) {
                 JsonNode r = falClient.get().uri(responseUrl).header("Authorization", "Key " + key).retrieve().body(JsonNode.class);
-                return extractImageUrl(r);
+                String url = extractImageUrl(r);
+                if (url != null) return url;
+                log.warn("Fal completed but no image URL found in response");
+                return null;
             }
             if ("FAILED".equalsIgnoreCase(state) || "CANCELLED".equalsIgnoreCase(state)) {
                 throw new IllegalStateException("Fal try-on failed: " + state);
@@ -113,5 +126,13 @@ public class FalTryOnProcessor implements TryOnProcessor {
         return node != null && node.has(field) && !node.get(field).isNull() ? node.get(field).asText() : null;
     }
 
+
+    private String mapCategory(String category) {
+        if (category == null) return "tops";
+        String c = category.toLowerCase();
+        if (c.contains("dress") || c.contains("saree") || c.contains("kurta")) return "one-pieces";
+        if (c.contains("pant") || c.contains("jean") || c.contains("trouser")) return "bottoms";
+        return "tops";
+    }
     private String safe(String v) { return v == null ? "" : v.replaceAll("[^a-zA-Z0-9# -]", ""); }
 }

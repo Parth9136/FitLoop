@@ -33,6 +33,9 @@ public final class AvatarDtos {
             int version,
             boolean active,
             Long consentId,
+            Integer heightCm,
+            Integer weightKg,
+            String fitPreference,
             List<PhotoResponse> photos,
             LocalDateTime createdAt
     ) {
